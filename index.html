@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dungeon Crawler Sandbox</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    #renderCanvas {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      outline: none;
+    }
+
+    #dropzone {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(26, 26, 46, 0.9);
+      border: 4px dashed #4a9eff;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    #dropzone.active {
+      display: flex;
+    }
+
+    #dropzone p {
+      color: #4a9eff;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    #control-panel {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(30, 30, 50, 0.95);
+      border: 1px solid #3a3a5a;
+      border-radius: 8px;
+      padding: 15px;
+      color: #fff;
+      font-size: 14px;
+      max-width: 300px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      z-index: 50;
+    }
+
+    #control-panel h3 {
+      margin: 0 0 10px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #3a3a5a;
+      font-size: 16px;
+      color: #4a9eff;
+    }
+
+    #control-panel .section {
+      margin-bottom: 15px;
+    }
+
+    #control-panel .section-title {
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #aaa;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    #control-panel button {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      margin: 4px 0;
+      background: #3a3a5a;
+      border: none;
+      border-radius: 4px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s;
+    }
+
+    #control-panel button:hover {
+      background: #4a9eff;
+    }
+
+    #control-panel button:active {
+      background: #3a7ecc;
+    }
+
+    #control-panel button.active {
+      background: #4a9eff;
+      box-shadow: 0 0 8px rgba(74, 158, 255, 0.5);
+    }
+
+    #control-panel input[type="file"] {
+      display: none;
+    }
+
+    #control-panel .file-label {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      margin: 4px 0;
+      background: #2a5a3a;
+      border: none;
+      border-radius: 4px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      text-align: center;
+      transition: background 0.2s;
+    }
+
+    #control-panel .file-label:hover {
+      background: #3a7a4a;
+    }
+
+    #model-list {
+      max-height: 150px;
+      overflow-y: auto;
+      margin: 8px 0;
+    }
+
+    #model-list .model-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      background: #2a2a4a;
+      border-radius: 4px;
+      margin: 4px 0;
+      font-size: 12px;
+    }
+
+    #model-list .model-item button {
+      width: auto;
+      padding: 4px 8px;
+      margin: 0;
+      font-size: 11px;
+    }
+
+    #animation-list {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    #animation-list button {
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+
+    #controls-help {
+      font-size: 11px;
+      color: #888;
+      line-height: 1.5;
+    }
+
+    #controls-help kbd {
+      background: #3a3a5a;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+
+    #status {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(30, 30, 50, 0.9);
+      border-radius: 4px;
+      padding: 8px 12px;
+      color: #4a9eff;
+      font-size: 12px;
+      z-index: 50;
+    }
+
+    /* Mobile virtual joystick zones */
+    @media (pointer: coarse) {
+      #mobile-controls {
+        display: block;
+      }
+    }
+
+    #mobile-controls {
+      display: none;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 200px;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .touch-zone {
+      position: absolute;
+      bottom: 20px;
+      width: 120px;
+      height: 120px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      pointer-events: auto;
+    }
+
+    #joystick-zone {
+      left: 20px;
+    }
+
+    #action-zone {
+      right: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      width: auto;
+      height: auto;
+      border: none;
+      border-radius: 0;
+    }
+
+    .action-btn {
+      width: 50px;
+      height: 50px;
+      background: rgba(74, 158, 255, 0.3);
+      border: 2px solid rgba(74, 158, 255, 0.6);
+      border-radius: 50%;
+      color: #fff;
+      font-size: 10px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .action-btn:active {
+      background: rgba(74, 158, 255, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="renderCanvas"></canvas>
+
+    <div id="dropzone">
+      <p>Drop glTF/GLB files here</p>
+    </div>
+
+    <div id="control-panel">
+      <h3>Animation Sandbox</h3>
+
+      <div class="section">
+        <div class="section-title">Load Models</div>
+        <label class="file-label">
+          Load glTF/GLB
+          <input type="file" id="model-input" accept=".gltf,.glb" multiple>
+        </label>
+        <div id="model-list"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Animations</div>
+        <div id="animation-list">
+          <p style="color: #666; font-size: 12px;">Load a model to see animations</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Actions</div>
+        <button id="btn-idle">Idle</button>
+        <button id="btn-walk">Walk</button>
+        <button id="btn-run">Run</button>
+        <button id="btn-attack">Attack</button>
+        <button id="btn-block">Block</button>
+        <button id="btn-dodge">Dodge</button>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Environment</div>
+        <button id="btn-toggle-grid">Toggle Grid</button>
+        <button id="btn-reset-camera">Reset Camera</button>
+        <button id="btn-clear-models">Clear All Models</button>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Controls</div>
+        <div id="controls-help">
+          <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move<br>
+          <kbd>Shift</kbd> Run<br>
+          <kbd>Mouse</kbd> Aim direction<br>
+          <kbd>LMB</kbd> Attack<br>
+          <kbd>RMB</kbd> Block<br>
+          <kbd>Space</kbd> Dodge<br>
+          <kbd>Scroll</kbd> Zoom
+        </div>
+      </div>
+    </div>
+
+    <div id="status">Ready - Drop or load a model</div>
+
+    <div id="mobile-controls">
+      <div id="joystick-zone" class="touch-zone"></div>
+      <div id="action-zone">
+        <button class="action-btn" data-action="attack">ATK</button>
+        <button class="action-btn" data-action="block">BLK</button>
+        <button class="action-btn" data-action="dodge">DDG</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
